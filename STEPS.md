@@ -8,9 +8,9 @@
 
 - [ ] `index.html`에 제목, 이름 칸, 한마디 칸, [남기기] 버튼, 목록 자리를 만든다.
 - [ ] `server.js`와 `package.json`을 만들어 `index.html`을 보여준다.
+- [ ] `schema.sql`에 `guestbook` 테이블과 빈칸·글자 수 규칙을 적는다.
+- [ ] `schema.sql`에 RLS(FORCE 포함), 읽기·쓰기 정책, GRANT를 적는다.
 - [ ] cafe24 빈 공간에 `guestbook` 프로젝트(Node.js, PostgreSQL)를 만들어 올린다. 올리기 전에 진행 여부를 확인받는다.
-- [ ] `guestbook` 테이블을 만들고 빈칸·글자 수 규칙을 넣는다.
-- [ ] RLS를 켜고(FORCE 포함), 읽기·쓰기 정책과 GRANT를 설정한다.
 - [ ] 서버가 쓰는 DB 계정에 RLS가 실제로 적용되는지 확인한다.
 
 **확인**: 주소를 열면 화면이 보이고, 서버가 테이블을 읽을 수 있으며, 고치기·지우기는 막힌다.
