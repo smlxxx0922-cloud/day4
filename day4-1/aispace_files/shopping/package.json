@@ -1,0 +1,16 @@
+{
+  "name": "shopping",
+  "version": "1.0.0",
+  "private": true,
+  "description": "우리 가족 장보기 목록 웹앱",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "pg": "^8.13.0"
+  }
+}

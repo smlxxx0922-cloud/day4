@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>우리 가족 장보기 목록</title>
+  <style>
+    /* 뼈대만 둔다. 디자인은 3단계에서 한다. */
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, sans-serif; font-size: 16px; }
+    main { max-width: 640px; margin: 0 auto; padding: 16px; }
+    input, button { font: inherit; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>우리 가족 장보기 목록</h1>
+
+    <form id="add-form">
+      <label for="item">살 것</label>
+      <input id="item" name="item" type="text" maxlength="100" autocomplete="off">
+      <button id="add-button" type="submit" disabled>추가</button>
+      <p id="form-status" role="status"></p>
+    </form>
+
+    <section aria-labelledby="list-title">
+      <h2 id="list-title">목록</h2>
+      <p id="list-status" role="status">불러오는 중입니다.</p>
+      <ul id="list"></ul>
+    </section>
+  </main>
+
+  <script>
+    const form = document.getElementById('add-form');
+    const input = document.getElementById('item');
+    const addButton = document.getElementById('add-button');
+    const formStatus = document.getElementById('form-status');
+    const listStatus = document.getElementById('list-status');
+    const list = document.getElementById('list');
+
+    // 서버가 알려준 안내문이 있으면 그것을, 없으면 기본 안내문을 오류로 던진다.
+    async function request(url, method = 'GET', body) {
+      const fallback = '연결에 문제가 있습니다. 잠시 뒤에 다시 시도해 주세요.';
+      let response;
+      let data;
+      try {
+        response = await fetch(url, {
+          method,
+          headers: body && { 'Content-Type': 'application/json' },
+          body: body && JSON.stringify(body),
+          signal: AbortSignal.timeout(10000),
+        });
+        data = await response.json();
+      } catch {
+        throw new Error(fallback);
+      }
+      if (!response.ok) {
+        const error = new Error(data.error || fallback);
+        error.status = response.status;
+        throw error;
+      }
+      return data;
+    }
+
+    function showEmpty() {
+      listStatus.textContent = list.children.length ? '' : '아직 살 것이 없습니다.';
+    }
+
+    function createRow(entry) {
+      const row = document.createElement('li');
+      const label = document.createElement('label');
+      const checkbox = document.createElement('input');
+      const name = document.createElement('span');
+      const remove = document.createElement('button');
+
+      checkbox.type = 'checkbox';
+      checkbox.checked = entry.is_bought;
+      name.textContent = entry.item; // 쓴 글자 그대로 보여준다.
+      remove.type = 'button';
+      remove.textContent = '삭제';
+      remove.setAttribute('aria-label', `${entry.item} 삭제`);
+      row.classList.toggle('bought', entry.is_bought);
+
+      checkbox.addEventListener('change', async () => {
+        const wanted = checkbox.checked;
+        checkbox.disabled = true;
+        formStatus.textContent = '';
+        try {
+          await request(`/api/shopping/${entry.id}`, 'PATCH', { is_bought: wanted });
+          row.classList.toggle('bought', wanted);
+        } catch (error) {
+          checkbox.checked = !wanted;
+          handleRowError(error, row);
+        }
+        checkbox.disabled = false;
+      });
+
+      remove.addEventListener('click', async () => {
+        remove.disabled = true;
+        formStatus.textContent = '';
+        try {
+          await request(`/api/shopping/${entry.id}`, 'DELETE');
+          row.remove();
+          showEmpty();
+        } catch (error) {
+          remove.disabled = false;
+          handleRowError(error, row);
+        }
+      });
+
+      label.append(checkbox, ' ', name);
+      row.append(label, ' ', remove);
+      return row;
+    }
+
+    function handleRowError(error, row) {
+      formStatus.textContent = error.message;
+      // 다른 기기에서 이미 지운 것은 화면에서도 없앤다.
+      if (error.status === 404) {
+        row.remove();
+        showEmpty();
+      }
+    }
+
+    async function loadList() {
+      try {
+        const entries = await request('/api/shopping');
+        list.replaceChildren(...entries.map(createRow));
+        showEmpty();
+      } catch (error) {
+        listStatus.textContent = `목록을 불러오지 못했습니다. ${error.message}`;
+      }
+      // 불러오기가 끝난 뒤에 추가할 수 있게 해, 새 항목이 덮어써지지 않게 한다.
+      addButton.disabled = false;
+    }
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (addButton.disabled) return;
+      if (!input.value.trim()) {
+        formStatus.textContent = '살 것을 써 주세요.';
+        input.focus();
+        return;
+      }
+      addButton.disabled = true;
+      input.readOnly = true;
+      formStatus.textContent = '저장하는 중입니다.';
+      try {
+        const entry = await request('/api/shopping', 'POST', { item: input.value });
+        list.prepend(createRow(entry));
+        input.value = '';
+        formStatus.textContent = '';
+        showEmpty();
+      } catch (error) {
+        formStatus.textContent = error.message; // 쓴 내용은 지우지 않는다.
+      }
+      addButton.disabled = false;
+      input.readOnly = false;
+      input.focus();
+    });
+
+    loadList();
+  </script>
+</body>
+</html>
