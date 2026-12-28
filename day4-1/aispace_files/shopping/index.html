@@ -3,13 +3,125 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1f6b45">
   <title>우리 가족 장보기 목록</title>
   <style>
-    /* 뼈대만 둔다. 디자인은 3단계에서 한다. */
+    :root {
+      color-scheme: light;
+      --page: #f3f5f2;
+      --paper: #ffffff;
+      --ink: #1d2420;
+      --dim: #66706a;
+      --line: #dbe1dc;
+      --green: #1f6b45;
+      --green-dark: #175235;
+      --red: #a82f20;
+      --red-soft: #fdeeec;
+    }
+
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: system-ui, sans-serif; font-size: 16px; }
-    main { max-width: 640px; margin: 0 auto; padding: 16px; }
-    input, button { font: inherit; }
+
+    body {
+      margin: 0;
+      background: var(--page);
+      color: var(--ink);
+      font-family: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+      font-size: 16px;
+      line-height: 1.5;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+    }
+
+    main { max-width: 560px; margin: 0 auto; padding: 20px 16px 48px; }
+    h1 { margin: 0 0 16px; font-size: 24px; }
+    h2 { margin: 24px 0 8px; font-size: 18px; }
+
+    label[for="item"] { display: block; margin-bottom: 6px; font-weight: 700; }
+    .add-row { display: flex; gap: 8px; }
+
+    #item {
+      flex: 1;
+      min-width: 0;
+      min-height: 48px;
+      padding: 0 12px;
+      border: 1px solid #a9b5ad;
+      border-radius: 10px;
+      background: var(--paper);
+      color: var(--ink);
+      font: inherit;
+      font-size: 17px; /* 16px보다 작으면 아이폰에서 화면이 확대된다. */
+    }
+    #item:read-only { background: #e8ece9; }
+
+    button { font: inherit; cursor: pointer; }
+    button:disabled { opacity: .5; cursor: wait; }
+
+    #add-button {
+      min-width: 72px;
+      min-height: 48px;
+      border: 0;
+      border-radius: 10px;
+      background: var(--green);
+      color: #fff;
+      font-weight: 700;
+    }
+    #add-button:hover:enabled { background: var(--green-dark); }
+
+    :focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
+
+    /* 안내문: 내용이 없으면 자리를 차지하지 않는다. */
+    .status { margin: 8px 0 0; color: var(--dim); }
+    .status:empty { display: none; }
+    .status[data-state="error"] {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--red-soft);
+      color: var(--red);
+    }
+    #list-status:not([data-state="error"]):not(:empty) {
+      margin: 0;
+      padding: 28px 16px;
+      border: 1px dashed #b9c3bc;
+      border-radius: 12px;
+      text-align: center;
+    }
+
+    #list { margin: 0; padding: 0; list-style: none; }
+    #list:not(:empty) {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--paper);
+    }
+    /* 체크와 삭제를 잘못 누르지 않게 사이를 넓게 둔다. */
+    #list li { display: flex; align-items: center; gap: 20px; padding: 6px 8px 6px 4px; }
+    #list li + li { border-top: 1px solid var(--line); }
+
+    #list label {
+      display: flex;
+      flex: 1;
+      min-width: 0;
+      min-height: 48px;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+    /* 44px 자리 안에 26px 체크 상자를 둔다. */
+    #list input { flex: none; width: 26px; height: 26px; margin: 9px; accent-color: var(--green); }
+    #list span { min-width: 0; font-size: 18px; white-space: pre-wrap; }
+
+    /* 산 것은 흐리게 하되 글자는 읽을 수 있는 색으로 둔다. */
+    #list li.bought span { color: var(--dim); text-decoration: line-through; }
+    #list li.bought input { opacity: .55; }
+
+    #list button {
+      flex: none;
+      min-width: 56px;
+      min-height: 44px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--paper);
+      color: var(--red);
+    }
   </style>
 </head>
 <body>
@@ -18,14 +130,16 @@
 
     <form id="add-form">
       <label for="item">살 것</label>
-      <input id="item" name="item" type="text" maxlength="100" autocomplete="off">
-      <button id="add-button" type="submit" disabled>추가</button>
-      <p id="form-status" role="status"></p>
+      <div class="add-row">
+        <input id="item" name="item" type="text" maxlength="100" autocomplete="off">
+        <button id="add-button" type="submit" disabled>추가</button>
+      </div>
+      <p id="form-status" class="status" role="status"></p>
     </form>
 
     <section aria-labelledby="list-title">
       <h2 id="list-title">목록</h2>
-      <p id="list-status" role="status">불러오는 중입니다.</p>
+      <p id="list-status" class="status" role="status">불러오는 중입니다.</p>
       <ul id="list"></ul>
     </section>
   </main>
@@ -37,6 +151,11 @@
     const formStatus = document.getElementById('form-status');
     const listStatus = document.getElementById('list-status');
     const list = document.getElementById('list');
+
+    function setStatus(element, text, isError = false) {
+      element.textContent = text;
+      element.dataset.state = isError ? 'error' : '';
+    }
 
     // 서버가 알려준 안내문이 있으면 그것을, 없으면 기본 안내문을 오류로 던진다.
     async function request(url, method = 'GET', body) {
@@ -63,7 +182,7 @@
     }
 
     function showEmpty() {
-      listStatus.textContent = list.children.length ? '' : '아직 살 것이 없습니다.';
+      setStatus(listStatus, list.children.length ? '' : '아직 살 것이 없습니다.');
     }
 
     function createRow(entry) {
@@ -84,7 +203,7 @@
       checkbox.addEventListener('change', async () => {
         const wanted = checkbox.checked;
         checkbox.disabled = true;
-        formStatus.textContent = '';
+        setStatus(formStatus, '');
         try {
           await request(`/api/shopping/${entry.id}`, 'PATCH', { is_bought: wanted });
           row.classList.toggle('bought', wanted);
@@ -97,7 +216,7 @@
 
       remove.addEventListener('click', async () => {
         remove.disabled = true;
-        formStatus.textContent = '';
+        setStatus(formStatus, '');
         try {
           await request(`/api/shopping/${entry.id}`, 'DELETE');
           row.remove();
@@ -108,13 +227,13 @@
         }
       });
 
-      label.append(checkbox, ' ', name);
-      row.append(label, ' ', remove);
+      label.append(checkbox, name);
+      row.append(label, remove);
       return row;
     }
 
     function handleRowError(error, row) {
-      formStatus.textContent = error.message;
+      setStatus(formStatus, error.message, true);
       // 다른 기기에서 이미 지운 것은 화면에서도 없앤다.
       if (error.status === 404) {
         row.remove();
@@ -128,7 +247,7 @@
         list.replaceChildren(...entries.map(createRow));
         showEmpty();
       } catch (error) {
-        listStatus.textContent = `목록을 불러오지 못했습니다. ${error.message}`;
+        setStatus(listStatus, `목록을 불러오지 못했습니다. ${error.message}`, true);
       }
       // 불러오기가 끝난 뒤에 추가할 수 있게 해, 새 항목이 덮어써지지 않게 한다.
       addButton.disabled = false;
@@ -138,21 +257,21 @@
       event.preventDefault();
       if (addButton.disabled) return;
       if (!input.value.trim()) {
-        formStatus.textContent = '살 것을 써 주세요.';
+        setStatus(formStatus, '살 것을 써 주세요.', true);
         input.focus();
         return;
       }
       addButton.disabled = true;
       input.readOnly = true;
-      formStatus.textContent = '저장하는 중입니다.';
+      setStatus(formStatus, '저장하는 중입니다.');
       try {
         const entry = await request('/api/shopping', 'POST', { item: input.value });
         list.prepend(createRow(entry));
         input.value = '';
-        formStatus.textContent = '';
+        setStatus(formStatus, '');
         showEmpty();
       } catch (error) {
-        formStatus.textContent = error.message; // 쓴 내용은 지우지 않는다.
+        setStatus(formStatus, error.message, true); // 쓴 내용은 지우지 않는다.
       }
       addButton.disabled = false;
       input.readOnly = false;
